@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>你的感情星球 · 测测你的恋爱人格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #FF6B9D;
+    --purple: #C84FD8;
+    --orange: #FF9A5C;
+    --yellow: #FFD166;
+    --blue: #4FC3F7;
+    --soft-bg: #FFF5F9;
+    --card-bg: #ffffff;
+    --text-dark: #2D1B33;
+    --text-mid: #7B6B82;
+    --text-light: #B8A8BF;
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--soft-bg);
+    color: var(--text-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== 背景装饰 ===== */
+  .bg-blobs {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.25;
+  }
+  .blob-1 { width: 300px; height: 300px; background: var(--pink); top: -80px; right: -60px; }
+  .blob-2 { width: 200px; height: 200px; background: var(--purple); bottom: 20%; left: -40px; }
+  .blob-3 { width: 150px; height: 150px; background: var(--orange); bottom: 10%; right: 10%; }
+
+  /* ===== 页面通用 ===== */
+  .page {
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 0 auto;
+    padding: 0 20px 40px;
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+  .page.active { display: flex; }
+
+  /* ===== 封面页 ===== */
+  #page-cover {
+    justify-content: center;
+    text-align: center;
+    padding-top: 60px;
+  }
+
+  .cover-emoji {
+    font-size: 80px;
+    margin-bottom: 20px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .cover-title {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.4;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+
+  .cover-sub {
+    font-size: 15px;
+    color: var(--text-mid);
+    line-height: 1.7;
+    margin-bottom: 40px;
+  }
+
+  .cover-tags {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-bottom: 40px;
+  }
+  .tag {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px;
+    font-weight: 500;
+  }
+  .tag-pink { background: #FFE0EC; color: #D4477A; }
+  .tag-purple { background: #F0E0FF; color: #9333B0; }
+  .tag-orange { background: #FFE8D6; color: #C05C1A; }
+
+  .btn-start {
+    width: 100%; max-width: 320px;
+    padding: 18px;
+    border: none; border-radius: 50px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; font-size: 17px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(255,107,157,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-start:active { transform: scale(0.97); box-shadow: 0 4px 15px rgba(255,107,157,0.3); }
+
+  .cover-note {
+    margin-top: 20px; font-size: 12px; color: var(--text-light);
+  }
+
+  /* ===== 答题页 ===== */
+  #page-quiz { padding-top: 30px; }
+
+  .quiz-header {
+    width: 100%; margin-bottom: 24px;
+  }
+
+  .progress-bar {
+    width: 100%; height: 6px;
+    background: #F0E0EC; border-radius: 10px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    transition: width 0.4s ease;
+  }
+
+  .progress-text {
+    font-size: 13px; color: var(--text-light); text-align: right;
+  }
+
+  .question-card {
+    width: 100%;
+    background: white; border-radius: var(--radius);
+    padding: 28px 22px;
+    box-shadow: 0 4px 24px rgba(200,79,216,0.08);
+    margin-bottom: 20px;
+    animation: slideUp 0.35s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-num {
+    font-size: 12px; font-weight: 700;
+    color: var(--pink); letter-spacing: 1px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .question-text {
+    font-size: 18px; font-weight: 700;
+    line-height: 1.6; color: var(--text-dark);
+    margin-bottom: 24px;
+  }
+
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .option-btn {
+    width: 100%; padding: 14px 18px;
+    border: 2px solid #F0E4F8;
+    border-radius: 14px;
+    background: #FDFAFF;
+    color: var(--text-dark);
+    font-size: 15px; font-family: 'Noto Sans SC', sans-serif;
+    text-align: left; cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .option-btn:active { transform: scale(0.98); }
+  .option-btn.selected {
+    border-color: var(--pink);
+    background: linear-gradient(135deg, #FFF0F6, #F8E0FF);
+    color: #C03070;
+    font-weight: 500;
+  }
+
+  .option-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #F0E4F8; display: flex; align-items: center;
+    justify-content: center; font-size: 14px; flex-shrink: 0;
+  }
+  .option-btn.selected .option-icon { background: #FFD6EA; }
+
+  .btn-next {
+    width: 100%; padding: 16px;
+    border: none; border-radius: 50px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; font-size: 16px; font-weight: 700;
+    cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s, transform 0.15s;
+    box-shadow: 0 6px 24px rgba(255,107,157,0.35);
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .btn-next.visible { opacity: 1; pointer-events: auto; }
+  .btn-next:active { transform: scale(0.97); }
+
+  /* ===== 结果页 ===== */
+  #page-result { padding-top: 40px; text-align: center; }
+
+  .result-emoji {
+    font-size: 90px; margin-bottom: 16px;
+    animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .result-label {
+    font-size: 13px; font-weight: 700; letter-spacing: 2px;
+    color: var(--pink); margin-bottom: 8px;
+  }
+
+  .result-title {
+    font-size: 26px; font-weight: 700;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+
+  .result-subtitle {
+    font-size: 15px; color: var(--text-mid); margin-bottom: 28px; line-height: 1.6;
+  }
+
+  .result-card {
+    width: 100%; background: white; border-radius: var(--radius);
+    padding: 24px 20px; margin-bottom: 16px;
+    box-shadow: 0 4px 24px rgba(200,79,216,0.08);
+    text-align: left;
+    animation: slideUp 0.5s ease 0.2s both;
+  }
+
+  .result-card-title {
+    font-size: 13px; font-weight: 700; color: var(--pink);
+    margin-bottom: 10px; letter-spacing: 1px;
+  }
+
+  .result-card-text {
+    font-size: 15px; line-height: 1.8; color: var(--text-dark);
+  }
+
+  .traits-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .trait-tag {
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 13px; font-weight: 500;
+  }
+  .t-a { background: #FFE0EC; color: #C03070; }
+  .t-b { background: #E0EEFF; color: #1A5CB0; }
+  .t-c { background: #E8FFE0; color: #2A8020; }
+  .t-d { background: #FFF3D6; color: #9A6600; }
+
+  .score-bars { margin-top: 16px; }
+  .score-item { margin-bottom: 14px; }
+  .score-label {
+    display: flex; justify-content: space-between;
+    font-size: 13px; color: var(--text-mid); margin-bottom: 6px;
+  }
+  .score-bar {
+    height: 8px; background: #F0E4F8; border-radius: 10px; overflow: hidden;
+  }
+  .score-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    transition: width 1s ease 0.5s;
+  }
+
+  .btn-share {
+    width: 100%; padding: 16px; border: none; border-radius: 50px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; font-size: 16px; font-weight: 700;
+    cursor: pointer; margin-bottom: 12px;
+    box-shadow: 0 6px 24px rgba(255,107,157,0.35);
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: transform 0.15s;
+  }
+  .btn-share:active { transform: scale(0.97); }
+
+  .btn-retry {
+    width: 100%; padding: 14px; border: 2px solid #F0E4F8;
+    border-radius: 50px; background: transparent;
+    color: var(--text-mid); font-size: 15px;
+    cursor: pointer; font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-retry:active { background: #FFF0F6; }
+
+  .share-tip {
+    margin-top: 20px; font-size: 12px; color: var(--text-light);
+    line-height: 1.6;
+  }
+
+  /* ===== 弹窗 ===== */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(45,27,51,0.5); z-index: 100;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 480px;
+    background: white; border-radius: 24px 24px 0 0;
+    padding: 28px 24px 40px;
+    animation: slideUpModal 0.35s ease;
+  }
+  @keyframes slideUpModal {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-title {
+    font-size: 17px; font-weight: 700; text-align: center;
+    margin-bottom: 8px;
+  }
+  .modal-sub {
+    font-size: 13px; color: var(--text-mid); text-align: center;
+    margin-bottom: 24px; line-height: 1.6;
+  }
+  .modal-steps { margin-bottom: 24px; }
+  .modal-step {
+    display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+  }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-text { font-size: 14px; color: var(--text-dark); line-height: 1.6; }
+  .btn-modal-close {
+    width: 100%; padding: 14px; border: none; border-radius: 50px;
+    background: #F0E4F8; color: var(--purple); font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: 'Noto Sans SC', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<!-- 封面页 -->
+<div id="page-cover" class="page active">
+  <div class="cover-emoji">💫</div>
+  <h1 class="cover-title">你的感情星球<br>长什么样？</h1>
+  <p class="cover-sub">10个问题，揭开你在感情里<br>最真实的那一面</p>
+  <div class="cover-tags">
+    <span class="tag tag-pink">💕 恋爱性格</span>
+    <span class="tag tag-purple">🔮 情感模式</span>
+    <span class="tag tag-orange">✨ 已有23万人测试</span>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">开始测试 →</button>
+  <p class="cover-note">大约需要 2 分钟 · 结果仅供参考娱乐</p>
+</div>
+
+<!-- 答题页 -->
+<div id="page-quiz" class="page">
+  <div class="quiz-header">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:10%"></div>
+    </div>
+    <div class="progress-text" id="progress-text">1 / 10</div>
+  </div>
+  <div class="question-card" id="question-card">
+    <div class="question-num" id="q-num">Q.01</div>
+    <div class="question-text" id="q-text"></div>
+    <div class="options-list" id="options-list"></div>
+  </div>
+  <button class="btn-next" id="btn-next" onclick="nextQuestion()">继续 →</button>
+</div>
+
+<!-- 结果页 -->
+<div id="page-result" class="page">
+  <div class="result-emoji" id="result-emoji">🌙</div>
+  <div class="result-label">你的感情星球是</div>
+  <div class="result-title" id="result-title"></div>
+  <div class="result-subtitle" id="result-subtitle"></div>
+
+  <div class="result-card">
+    <div class="result-card-title">💡 你的恋爱特质</div>
+    <div class="traits-list" id="traits-list"></div>
+  </div>
+
+  <div class="result-card">
+    <div class="result-card-title">📊 你的情感维度</div>
+    <div class="score-bars" id="score-bars"></div>
+  </div>
+
+  <div class="result-card">
+    <div class="result-card-title">💌 给你的悄悄话</div>
+    <div class="result-card-text" id="result-advice"></div>
+  </div>
+
+  <button class="btn-share" onclick="showShareModal()">分享给朋友看看 🔗</button>
+  <button class="btn-retry" onclick="restartQuiz()">重新测试一次</button>
+  <p class="share-tip">分享给朋友，看看你们是什么类型的组合 💑</p>
+</div>
+
+<!-- 分享弹窗 -->
+<div class="modal-overlay" id="share-modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-title">📤 分享给朋友</div>
+    <div class="modal-sub">把你的结果分享出去<br>看看朋友是什么感情星球类型</div>
+    <div class="modal-steps">
+      <div class="modal-step">
+        <div class="step-num">1</div>
+        <div class="step-text">点击右上角 <strong>「···」</strong> 按钮</div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">2</div>
+        <div class="step-text">选择 <strong>「发送给朋友」</strong> 或 <strong>「分享到朋友圈」</strong></div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">3</div>
+        <div class="step-text">附上你的结果类型，一起来玩！</div>
+      </div>
+    </div>
+    <button class="btn-modal-close" onclick="closeShareModal()">知道了</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "周五晚上，朋友临时爽约了。你最可能怎么做？",
+    options: [
+      { text: "一个人宅着刷剧，其实还挺爽的", icon: "🛋️", scores: [2,0,0,0] },
+      { text: "马上联系其他朋友，不能浪费周五！", icon: "📱", scores: [0,2,0,0] },
+      { text: "有点失落，但很快调整好心情", icon: "☁️", scores: [0,0,2,0] },
+      { text: "反复想对方是不是不想和我玩了", icon: "😟", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "你喜欢的人突然发来消息，你会怎么回？",
+    options: [
+      { text: "看到就回，聊得很自然", icon: "💬", scores: [0,2,0,0] },
+      { text: "等一会儿再回，不想显得太急", icon: "⏰", scores: [2,0,0,0] },
+      { text: "反复想怎么回，改了又改", icon: "✏️", scores: [0,0,0,2] },
+      { text: "开心地秒回，心跳加速", icon: "💓", scores: [0,0,2,0] },
+    ]
+  },
+  {
+    text: "感情里最让你有安全感的是？",
+    options: [
+      { text: "对方给我足够的个人空间", icon: "🌿", scores: [2,0,0,0] },
+      { text: "我们无话不谈，什么都聊", icon: "🗣️", scores: [0,2,0,0] },
+      { text: "稳定的日常联系和习惯", icon: "📅", scores: [0,0,2,0] },
+      { text: "对方一直在我身边陪着", icon: "🫂", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "分手后，你通常会怎样？",
+    options: [
+      { text: "给自己时间，慢慢消化", icon: "🌅", scores: [2,0,0,0] },
+      { text: "找朋友倾诉，出去玩散心", icon: "👯", scores: [0,2,0,0] },
+      { text: "很快就好了，生活继续", icon: "🌈", scores: [0,0,2,0] },
+      { text: "很难走出来，会一直想对方", icon: "🌧️", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "你的另一半忘记了你们的纪念日，你会？",
+    options: [
+      { text: "无所谓，日子而已", icon: "😌", scores: [2,0,0,0] },
+      { text: "开玩笑地提醒他，不生气", icon: "😄", scores: [0,2,0,0] },
+      { text: "有点失落，但说出来解决", icon: "💬", scores: [0,0,2,0] },
+      { text: "心里难过，但说不出口", icon: "😔", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "在感情里，你更容易是哪种角色？",
+    options: [
+      { text: "被爱的那个，享受被珍惜", icon: "👑", scores: [0,0,2,0] },
+      { text: "爱人的那个，喜欢付出", icon: "🌸", scores: [0,0,0,2] },
+      { text: "各爱各的，独立又相爱", icon: "⚡", scores: [2,0,0,0] },
+      { text: "随缘，两个人互相对等", icon: "⚖️", scores: [0,2,0,0] },
+    ]
+  },
+  {
+    text: "你理想中的恋爱日常是？",
+    options: [
+      { text: "各自忙碌，但睡前一定聊天", icon: "🌙", scores: [2,0,0,0] },
+      { text: "一起出门探索，充满新鲜感", icon: "🗺️", scores: [0,2,0,0] },
+      { text: "有稳定的约会日，有规律感", icon: "📌", scores: [0,0,2,0] },
+      { text: "每天都想见到对方", icon: "💞", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "你们发生了争吵，你会怎么处理？",
+    options: [
+      { text: "冷静下来再谈，需要点时间", icon: "🧊", scores: [2,0,0,0] },
+      { text: "当场把话说清楚，不拖着", icon: "🔥", scores: [0,2,0,0] },
+      { text: "先安抚对方情绪，再解决", icon: "🫶", scores: [0,0,2,0] },
+      { text: "担心对方生气，先道歉", icon: "🙏", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "朋友说："你在感情里好像很冷静。"你怎么想？",
+    options: [
+      { text: "对啊，我就是不太黏人", icon: "😎", scores: [2,0,0,0] },
+      { text: "哈哈，其实我内心很热闹的", icon: "🎉", scores: [0,2,0,0] },
+      { text: "可能吧，我喜欢稳定感", icon: "🏠", scores: [0,0,2,0] },
+      { text: "其实我超级不冷静，只是不敢说", icon: "🫣", scores: [0,0,0,2] },
+    ]
+  },
+  {
+    text: "你觉得爱情最重要的是？",
+    options: [
+      { text: "彼此尊重，给对方自由", icon: "🕊️", scores: [2,0,0,0] },
+      { text: "一起成长，互相激励", icon: "🚀", scores: [0,2,0,0] },
+      { text: "陪伴与忠诚，安稳走下去", icon: "🌿", scores: [0,0,2,0] },
+      { text: "深深爱着，被深深爱", icon: "❤️‍🔥", scores: [0,0,0,2] },
+    ]
+  }
+];
+
+const results = [
+  {
+    type: "独立星球",
+    emoji: "🪐",
+    subtitle: "你是那种让人越来越喜欢的人",
+    traits: ["独立自主", "边界感清晰", "冷静理性", "低调有内涵"],
+    traitClasses: ["t-b","t-b","t-a","t-c"],
+    advice: "你在感情里有强烈的个人空间意识，这是难得的品质。你不会因为爱一个人而失去自己，这让你在感情里反而更有魅力。有时候，试着多一点主动，让对方感受到你的温度，会让关系更亲密。",
+    scores: [{ label: "独立感", val: 90 },{ label: "安全感", val: 65 },{ label: "热情度", val: 55 },{ label: "粘度", val: 30 }]
+  },
+  {
+    type: "太阳星球",
+    emoji: "☀️",
+    subtitle: "你的存在本身就是一种能量",
+    traits: ["热情外向", "社交达人", "直接坦诚", "活力满满"],
+    traitClasses: ["t-d","t-a","t-a","t-c"],
+    advice: "你在感情里是那种会主动创造浪漫的人，不喜欢拖拖拉拉，有什么说什么。你的直爽让很多人觉得相处轻松。偶尔慢下来，感受一下对方没有说出口的情绪，会让你更能理解身边人。",
+    scores: [{ label: "热情度", val: 92 },{ label: "主动性", val: 85 },{ label: "共情力", val: 60 },{ label: "稳定感", val: 55 }]
+  },
+  {
+    type: "月亮星球",
+    emoji: "🌙",
+    subtitle: "你给人的感觉像一个安全的港湾",
+    traits: ["温柔体贴", "重视稳定", "善于陪伴", "情绪稳定"],
+    traitClasses: ["t-a","t-c","t-c","t-b"],
+    advice: "你在感情里非常看重稳定和陪伴，你的温柔让身边的人觉得很安心。你不追求激情，但追求长久。偶尔也允许自己有一点点任性，在爱的人面前展示你的需求，不是软弱，而是真实。",
+    scores: [{ label: "稳定感", val: 90 },{ label: "温柔度", val: 88 },{ label: "表达力", val: 58 },{ label: "冒险心", val: 40 }]
+  },
+  {
+    type: "流星星球",
+    emoji: "🌠",
+    subtitle: "你爱得深，也容易受伤",
+    traits: ["感情丰富", "细腻敏感", "重情重义", "深情款款"],
+    traitClasses: ["t-a","t-a","t-d","t-a"],
+    advice: "你在感情里投入了很多，感受也比别人更深刻。你很在意对方的一举一动，这是因为你真的用心了。学会和自己的情绪做朋友，不要总是在脑海里预演最坏的情况。你值得被同样深情的人爱着。",
+    scores: [{ label: "情感深度", val: 95 },{ label: "敏感度", val: 88 },{ label: "安全感", val: 42 },{ label: "独立性", val: 38 }]
+  }
+];
+
+let currentQ = 0;
+let selectedOption = null;
+let totalScores = [0, 0, 0, 0];
+
+function startQuiz() {
+  document.getElementById('page-cover').classList.remove('active');
+  document.getElementById('page-quiz').classList.add('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-num').textContent = `Q.${String(currentQ+1).padStart(2,'0')}`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('progress-text').textContent = `${currentQ+1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${((currentQ+1)/questions.length)*100}%`;
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-icon">${opt.icon}</span>${opt.text}`;
+    btn.onclick = () => selectOption(i, btn);
+    list.appendChild(btn);
+  });
+
+  selectedOption = null;
+  document.getElementById('btn-next').classList.remove('visible');
+
+  // Re-trigger animation
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = '';
+}
+
+function selectOption(index, btn) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedOption = index;
+  document.getElementById('btn-next').classList.add('visible');
+}
+
+function nextQuestion() {
+  if (selectedOption === null) return;
+  const scores = questions[currentQ].options[selectedOption].scores;
+  scores.forEach((s, i) => totalScores[i] += s);
+
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('page-quiz').classList.remove('active');
+  document.getElementById('page-result').classList.add('active');
+
+  const maxScore = Math.max(...totalScores);
+  const typeIndex = totalScores.indexOf(maxScore);
+  const r = results[typeIndex];
+
+  document.getElementById('result-emoji').textContent = r.emoji;
+  document.getElementById('result-title').textContent = r.type;
+  document.getElementById('result-subtitle').textContent = r.subtitle;
+  document.getElementById('result-advice').textContent = r.advice;
+
+  const traitsList = document.getElementById('traits-list');
+  traitsList.innerHTML = r.traits.map((t, i) =>
+    `<span class="trait-tag ${r.traitClasses[i]}">${t}</span>`
+  ).join('');
+
+  const scoreBars = document.getElementById('score-bars');
+  scoreBars.innerHTML = r.scores.map(s => `
+    <div class="score-item">
+      <div class="score-label"><span>${s.label}</span><span>${s.val}%</span></div>
+      <div class="score-bar"><div class="score-fill" style="width:0%" data-val="${s.val}%"></div></div>
+    </div>
+  `).join('');
+
+  setTimeout(() => {
+    document.querySelectorAll('.score-fill').forEach(el => {
+      el.style.width = el.dataset.val;
+    });
+  }, 300);
+}
+
+function showShareModal() {
+  document.getElementById('share-modal').classList.add('show');
+}
+
+function closeShareModal() {
+  document.getElementById('share-modal').classList.remove('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('share-modal')) closeShareModal();
+}
+
+function restartQuiz() {
+  currentQ = 0;
+  selectedOption = null;
+  totalScores = [0, 0, 0, 0];
+  document.getElementById('page-result').classList.remove('active');
+  document.getElementById('page-cover').classList.add('active');
+}
+</script>
+</body>
+</html>
